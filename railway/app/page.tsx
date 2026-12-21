@@ -16,8 +16,8 @@ export default function Home() {
           Let Proxic help you organize bills, appointments and daily tasks, so you can focus on what matters most.
         </p>
         <div className="landing-actions">
-          <Link href="/proxies" className="home-cta">Assign a chore</Link>
-          <Link href="/dashboard" className="landing-secondary">View dashboard</Link>
+          <Link href="/dashboard" className="home-cta">Assign a chore</Link>
+          <Link href="/proxies" className="landing-secondary">Try proxy preview</Link>
         </div>
       </section>
       <section className="landing-services" aria-label="Proxic functions">

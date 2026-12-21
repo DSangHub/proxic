@@ -3,7 +3,8 @@ import { Prisma } from '@prisma/client';
 import { route } from '../../../lib/router';
 import { propose } from '../../../lib/propose';
 import { prisma } from '../../../lib/db';
-import { authConfigured, requireUser } from '../../../lib/auth';
+import { authConfigured, requireUser, createSession, sessionHeader, requireSameOriginMutation } from '../../../lib/auth';
+import { profileInput, taskInput, appointmentInput, dateValue } from '../../../lib/workspace-input';
 import { HttpError } from '../../../lib/http';
 import { evaluateBill, approve, setApprovalState, safeApproval, audit } from '../../../lib/policy-service';
 
@@ -41,7 +42,7 @@ async function handler(req:Request,ctx:Context):Promise<Response> {
     const [group,id,action]=path;
     const method=req.method;
     if(path.length===1&&group==='health'&&method==='GET') {
-      try{await prisma.$queryRaw`SELECT 1`;return json({ok:true,service:'proxic-railway',database:'connected',authConfigured:authConfigured(),paymentExecution:false});}
+      try{await prisma.$queryRaw`SELECT 1`;await Promise.all([prisma.accountProfile.findFirst({select:{uid:true}}),prisma.personalTask.findFirst({select:{id:true}}),prisma.appointmentRequest.findFirst({select:{id:true}})]);return json({ok:true,service:'proxic-railway',database:'connected',authConfigured:authConfigured(),paymentExecution:false});}
       catch{return json({ok:false,service:'proxic-railway',database:'unavailable',paymentExecution:false},503);}
     }
     if(path.length===1&&group==='public-config'&&method==='GET') return json({authConfigured:authConfigured(),firebaseWebApiKey:authConfigured()?process.env.FIREBASE_WEB_API_KEY??null:null});
@@ -49,8 +50,57 @@ async function handler(req:Request,ctx:Context):Promise<Response> {
       const {message}=z.object({message:z.string().trim().min(1).max(2000)}).parse(await body(req));
       return json(propose(route(message),message),201);
     }
-    if(!['payment-policies','bills','approvals'].includes(group)||path.length>3) throw new HttpError(404,'Route not found');
-    const {uid}=await requireUser(req);
+    if(group==='session'&&path.length===1) {
+      if(method==='POST')return Response.json({ok:true},{headers:{...headers,'set-cookie':sessionHeader(await createSession(req))}});
+      if(method==='DELETE'){requireSameOriginMutation(req);return Response.json({ok:true},{headers:{...headers,'set-cookie':sessionHeader('',0)}});}
+    }
+    if(!['payment-policies','bills','approvals','me','tasks','appointments'].includes(group)||path.length>3) throw new HttpError(404,'Route not found');
+    const {uid,email,emailVerified}=await requireUser(req);
+    if(group==='me'&&path.length===1) {
+      if(method==='GET'||method==='PATCH'){
+        const update=method==='PATCH'?profileInput.parse(await body(req)):{};
+        const profile=await prisma.accountProfile.upsert({where:{uid},create:{uid,...update},update});
+        return json({...profile,email,emailVerified});
+      }
+    }
+    if(group==='tasks'&&!action){
+      if(!id&&method==='GET')return json(await prisma.personalTask.findMany({where:{userId:uid},orderBy:{createdAt:'desc'},take:500}));
+      if(!id&&method==='POST'){
+        const input=taskInput.parse(await body(req));
+        return json(await prisma.$transaction(async tx=>{
+          await tx.accountProfile.upsert({where:{uid},create:{uid},update:{}});
+          return tx.personalTask.create({data:{...input,dueDate:dateValue(input.dueDate),userId:uid}});
+        }),201);
+      }
+      if(id&&method==='PATCH'){
+        const input=taskInput.partial().parse(await body(req));
+        const updated=await prisma.personalTask.updateManyAndReturn({where:{id,userId:uid},data:{...input,dueDate:dateValue(input.dueDate)}});
+        if(!updated.length)throw new HttpError(404,'Task not found');return json(updated[0]);
+      }
+      if(id&&method==='DELETE'){
+        if(!(await prisma.personalTask.deleteMany({where:{id,userId:uid}})).count)throw new HttpError(404,'Task not found');
+        return new Response(null,{status:204,headers});
+      }
+    }
+    if(group==='appointments'&&!action){
+      if(!id&&method==='GET')return json(await prisma.appointmentRequest.findMany({where:{userId:uid},orderBy:{createdAt:'desc'},take:500}));
+      if(!id&&method==='POST'){
+        const input=appointmentInput.parse(await body(req));
+        return json(await prisma.$transaction(async tx=>{
+          await tx.accountProfile.upsert({where:{uid},create:{uid},update:{}});
+          return tx.appointmentRequest.create({data:{...input,preferredDate:dateValue(input.preferredDate),userId:uid}});
+        }),201);
+      }
+      if(id&&method==='PATCH'){
+        const input=appointmentInput.partial().parse(await body(req));
+        const updated=await prisma.appointmentRequest.updateManyAndReturn({where:{id,userId:uid},data:{...input,preferredDate:dateValue(input.preferredDate)}});
+        if(!updated.length)throw new HttpError(404,'Appointment request not found');return json(updated[0]);
+      }
+      if(id&&method==='DELETE'){
+        if(!(await prisma.appointmentRequest.deleteMany({where:{id,userId:uid}})).count)throw new HttpError(404,'Appointment request not found');
+        return new Response(null,{status:204,headers});
+      }
+    }
     if(group==='payment-policies'&&!action) {
       if(method==='GET') {
         if(!id)return json(await prisma.paymentPolicy.findMany({where:{userId:uid},orderBy:{updatedAt:'desc'}}));

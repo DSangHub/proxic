@@ -169,3 +169,45 @@ model Approval {
 
   @@index([userId, status])
 }
+
+// Firebase UID is the sole owner identifier. Legacy User/Task tables are preserved.
+model AccountProfile {
+  uid          String               @id
+  displayName  String               @default("")
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  tasks        PersonalTask[]
+  appointments AppointmentRequest[]
+}
+
+model PersonalTask {
+  id          String         @id @default(uuid())
+  userId      String
+  title       String
+  notes       String         @default("")
+  dueDate     DateTime?      @db.Date
+  priority    String         @default("normal")
+  status      String         @default("pending")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  account     AccountProfile @relation(fields: [userId], references: [uid], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model AppointmentRequest {
+  id            String         @id @default(uuid())
+  userId        String
+  title         String
+  provider      String         @default("")
+  preferredDate DateTime?      @db.Date
+  preferredTime String         @default("")
+  timeZone      String         @default("")
+  notes         String         @default("")
+  status        String         @default("requested")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  account       AccountProfile @relation(fields: [userId], references: [uid], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
