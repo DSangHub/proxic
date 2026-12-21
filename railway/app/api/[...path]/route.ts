@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { route } from '../../../lib/router';
 import { propose } from '../../../lib/propose';
 import { prisma } from '../../../lib/db';
-import { authConfigured, requireUser, createSession, sessionHeader, requireSameOriginMutation } from '../../../lib/auth';
+import { authConfigured, phoneAuthEnabled, requireUser, createSession, sessionHeader, requireSameOriginMutation } from '../../../lib/auth';
 import { profileInput, taskInput, appointmentInput, dateValue } from '../../../lib/workspace-input';
 import { aiConfigured, choreInput, interpretChore } from '../../../lib/ai-chore';
 import { calendarConfigured, beginCalendar, finishCalendar, disconnectCalendar, scheduleInput, availability, addCalendarEvent } from '../../../lib/calendar';
@@ -47,7 +47,7 @@ async function handler(req:Request,ctx:Context):Promise<Response> {
       try{await prisma.$queryRaw`SELECT 1`;await Promise.all([prisma.accountProfile.findFirst({select:{uid:true}}),prisma.personalTask.findFirst({select:{id:true}}),prisma.appointmentRequest.findFirst({select:{id:true}})]);return json({ok:true,service:'proxic-railway',database:'connected',authConfigured:authConfigured(),paymentExecution:false,aiConfigured:aiConfigured(),calendarConfigured:calendarConfigured()});}
       catch{return json({ok:false,service:'proxic-railway',database:'unavailable',paymentExecution:false},503);}
     }
-    if(path.length===1&&group==='public-config'&&method==='GET') return json({authConfigured:authConfigured(),firebaseWebApiKey:authConfigured()?process.env.FIREBASE_WEB_API_KEY??null:null,aiConfigured:aiConfigured(),calendarConfigured:calendarConfigured()});
+    if(path.length===1&&group==='public-config'&&method==='GET') return json({authConfigured:authConfigured(),firebaseWebApiKey:authConfigured()?process.env.FIREBASE_WEB_API_KEY??null:null,firebaseProjectId:process.env.FIREBASE_PROJECT_ID??null,firebaseAuthDomain:process.env.FIREBASE_AUTH_DOMAIN??null,firebaseAppId:process.env.FIREBASE_APP_ID??null,phoneAuthEnabled:phoneAuthEnabled(),aiConfigured:aiConfigured(),calendarConfigured:calendarConfigured()});
     if(path.length===1&&group==='proxy'&&method==='POST') {
       const {message}=z.object({message:z.string().trim().min(1).max(2000)}).parse(await body(req));
       return json(propose(route(message),message),201);
@@ -57,7 +57,7 @@ async function handler(req:Request,ctx:Context):Promise<Response> {
       if(method==='DELETE'){requireSameOriginMutation(req);return Response.json({ok:true},{headers:{...headers,'set-cookie':sessionHeader('',0)}});}
     }
     if(!['payment-policies','bills','approvals','me','tasks','appointments','ai','calendar'].includes(group)||path.length>3) throw new HttpError(404,'Route not found');
-    const {uid,email,emailVerified}=await requireUser(req);
+    const {uid,email,emailVerified,phoneNumber}=await requireUser(req);
     if(group==='ai'&&id==='interpret'&&!action&&method==='POST'){
       return json(await interpretChore(uid,choreInput.parse(await body(req))));
     }
@@ -81,7 +81,7 @@ async function handler(req:Request,ctx:Context):Promise<Response> {
       if(method==='GET'||method==='PATCH'){
         const update=method==='PATCH'?profileInput.parse(await body(req)):{};
         const profile=await prisma.accountProfile.upsert({where:{uid},create:{uid,...update},update});
-        return json({...profile,email,emailVerified});
+        return json({...profile,email,emailVerified,phoneNumber});
       }
     }
     if(group==='tasks'&&!action){

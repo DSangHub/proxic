@@ -1,4 +1,4 @@
-export type PublicConfig={authConfigured:boolean;firebaseWebApiKey:string|null};
+export type PublicConfig={authConfigured:boolean;firebaseWebApiKey:string|null;firebaseProjectId?:string|null;firebaseAuthDomain?:string|null;firebaseAppId?:string|null;phoneAuthEnabled?:boolean};
 export class ApiError extends Error {constructor(public status:number,message:string){super(message);}}
 export async function api<T>(path:string,method='GET',data?:unknown,token?:string):Promise<T>{
   const r=await fetch('/api/'+path,{method,credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Proxic-Request':'1',...(token?{Authorization:'Bearer '+token}:{})},body:data===undefined?undefined:JSON.stringify(data)});

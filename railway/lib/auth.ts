@@ -1,9 +1,11 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { HttpError } from './http';
+import { isUSPhoneClaim } from './phone';
 
 export const SESSION_NAME = 'proxic_session';
 export const SESSION_SECONDS = 60 * 60 * 24 * 5;
+export function phoneAuthEnabled(){return process.env.PHONE_AUTH_ENABLED==='true';}
 export function authConfigured() {
   return Boolean(process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY);
 }
@@ -38,7 +40,8 @@ export async function requireUser(req: Request) {
   const auth = getAuth(firebaseApp());
   try {
     const decoded = token ? await auth.verifyIdToken(token,true) : await auth.verifySessionCookie(cookie!,true);
-    return {uid:decoded.uid,email:decoded.email??'',emailVerified:decoded.email_verified===true};
+    if(decoded.firebase?.sign_in_provider==='phone'&&!isUSPhoneClaim(decoded.phone_number))throw new HttpError(403,'Only U.S. phone sign-in is supported.');
+    return {uid:decoded.uid,email:decoded.email??'',emailVerified:decoded.email_verified===true,phoneNumber:decoded.phone_number??''};
   } catch {
     throw new HttpError(401, 'Invalid or expired credentials');
   }
@@ -50,6 +53,7 @@ export async function createSession(req:Request) {
   const auth=getAuth(firebaseApp());
   try {
     const decoded=await auth.verifyIdToken(token,true);
+    if(decoded.firebase?.sign_in_provider==='phone'&&(!phoneAuthEnabled()||!isUSPhoneClaim(decoded.phone_number)))throw new HttpError(403,'Phone sign-in is not enabled or number is unsupported.');
     if (Date.now()/1000-decoded.auth_time>5*60) throw new HttpError(401,'Sign in again to start a session');
     return await auth.createSessionCookie(token,{expiresIn:SESSION_SECONDS*1000});
   } catch {

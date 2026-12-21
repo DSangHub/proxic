@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
+import PhoneSignIn from './phone-signin';
 import {useEffect,useState} from 'react';
 import {api,ApiError,firebaseRequest,type PublicConfig} from '../../lib/client-session';
 
-type Profile={uid:string;displayName:string;email:string;emailVerified:boolean};
+type Profile={uid:string;displayName:string;email:string;emailVerified:boolean;phoneNumber:string};
 type Task={id:string;title:string;notes:string;dueDate:string|null;priority:'low'|'normal'|'high';status:'pending'|'in_progress'|'completed'};
 type Appointment={id:string;title:string;provider:string;preferredDate:string|null;preferredTime:string;timeZone:string;notes:string;status:'requested'|'confirmed'|'cancelled'};
 type TaskForm={title:string;notes:string;dueDate:string;priority:Task['priority']};
@@ -19,7 +20,7 @@ export default function Dashboard(){
  const [config,setConfig]=useState<PublicConfig|null>(null);
  const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');const [notice,setNotice]=useState('');
- const [mode,setMode]=useState<'signin'|'signup'|'reset'>('signin');
+ const [mode,setMode]=useState<'signin'|'signup'|'reset'|'phone'>('signin');
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [showPassword,setShowPassword]=useState(false);
  const [name,setName]=useState('');
  const [resending,setResending]=useState(false);const [verifyPassword,setVerifyPassword]=useState('');
@@ -73,19 +74,20 @@ export default function Dashboard(){
    <div className="workspace-heading"><div><h1>{profile?'Your dashboard':'Your Proxic account'}</h1><p className="muted">{profile?'Manage your bills, daily tasks and appointment requests in one place.':'Sign in or create an account to save and manage your daily chores.'}</p></div>{profile&&<button className="secondary-button" disabled={busy} onClick={()=>void run(async()=>{await api('session','DELETE');clear();setNotice('Signed out.');})}>Sign out</button>}</div>
    <div aria-live="polite">{error&&<p role="alert" className="error status-banner">{error}</p>}{notice&&<p role="status" className="status-banner">{notice}</p>}</div>
    {loading?<div className="card">Checking secure account access…</div>:!profile?
-     <section className="card account-form"><h2>{mode==='signup'?'Create your account':mode==='reset'?'Reset your password':'Sign in'}</h2>
+     <section className="card account-form">{mode==='phone'&&config?<PhoneSignIn config={config} onSignedIn={async()=>{await load();setNotice('Phone verified. You are signed in.');}} onBack={()=>{setMode('signin');setError('');setNotice('');}}/>: <><h2>{mode==='signup'?'Create your account':mode==='reset'?'Reset your password':'Sign in'}</h2>
        {!available?<p className="muted">Account access is currently unavailable. Please try again later.</p>:<form onSubmit={e=>{e.preventDefault();void run(authenticate);}}>
          <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required maxLength={254}/></label>
          {mode!=='reset'&&<label>Password<div className="password-row"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} minLength={mode==='signup'?8:1} maxLength={4096} autoComplete={mode==='signup'?'new-password':'current-password'} required/><button type="button" className="secondary-button" onClick={()=>setShowPassword(!showPassword)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?'Hide':'Show'}</button></div></label>}
          <button disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create account':mode==='reset'?'Send reset email':'Sign in'}</button>
        </form>}
        <div className="account-options">
+       {mode==='signin'&&<button className="secondary-button" disabled={busy} onClick={()=>{setMode('phone');setPassword('');setError('');setNotice('');}}>Continue with phone</button>}
        {mode!=='signin'&&<button className="text-button" disabled={busy} onClick={()=>{setMode('signin');setError('');setPassword('');}}>Back to sign in</button>}
        {mode==='signin'&&<><button className="text-button" disabled={busy} onClick={()=>{setMode('signup');setError('');setPassword('');}}>Create an account</button><button className="text-button" disabled={busy} onClick={()=>{setMode('reset');setError('');setPassword('');}}>Forgot password?</button></>}
-       </div>
+       </div></>}
      </section>:
      <>
-       {!profile.emailVerified&&<section className="card verification-card"><div className="record-title"><div><strong>Verify your email</strong><p className="muted small">Verification requested for {profile.email}. Check your inbox and spam folder.</p></div>{!resending&&<button className="secondary-button" disabled={busy} onClick={()=>{setResending(true);setError('');setNotice('');}}>Resend verification email</button>}</div>
+       {profile.email&&!profile.emailVerified&&<section className="card verification-card"><div className="record-title"><div><strong>Verify your email</strong><p className="muted small">Verification requested for {profile.email}. Check your inbox and spam folder.</p></div>{!resending&&<button className="secondary-button" disabled={busy} onClick={()=>{setResending(true);setError('');setNotice('');}}>Resend verification email</button>}</div>
        {resending&&<form onSubmit={e=>{e.preventDefault();void run(resendVerification);}}><label>Confirm your Proxic password<input type="password" autoComplete="current-password" required maxLength={4096} value={verifyPassword} onChange={e=>setVerifyPassword(e.target.value)}/></label><p className="muted small">Confirm your password to request a new email or refresh your verified status.</p><div className="actions"><button disabled={busy}>Confirm and resend</button><button type="button" className="secondary-button" disabled={busy} onClick={()=>{setResending(false);setVerifyPassword('');}}>Cancel</button></div></form>}</section>}
        <section className="workspace-summary" aria-label="Account overview">
          <a href="#tasks" className="summary-card"><span>Open tasks</span><strong>{tasks.filter(t=>t.status!=='completed').length}</strong><span className="summary-link">Manage tasks</span></a>
@@ -119,7 +121,7 @@ export default function Dashboard(){
            <div className="card record-list"><h3>Saved appointment requests</h3>{!appointments.length?<p className="muted">No appointment requests yet.</p>:appointments.map(a=><article className="record" key={a.id}><div className="record-title"><strong>{a.title}</strong><span className={'record-status '+a.status}>{labels[a.status]}</span></div>{a.provider&&<p>{a.provider}</p>}<p className="muted small">{[day(a.preferredDate),a.preferredTime,a.timeZone].filter(Boolean).join(' · ')||'No preferred schedule'}</p>{a.notes&&<p className="record-notes">{a.notes}</p>}<label className="status-label">Status<select aria-label={'Status for '+a.title} value={a.status} disabled={busy} onChange={e=>{const status=e.target.value;if(status==='confirmed'&&!confirm('Mark confirmed only if you have independently confirmed this appointment with the provider. Continue?'))return;void run(async()=>{await api('appointments/'+a.id,'PATCH',{status});await refreshAppointments();setNotice('Request status updated.');});}}><option value="requested">Requested</option><option value="confirmed">Confirmed by you</option><option value="cancelled">Cancelled</option></select></label><div className="actions"><button className="secondary-button" disabled={busy} onClick={()=>{setEditAppointment(a.id);setAppointment({title:a.title,provider:a.provider,preferredDate:a.preferredDate?.slice(0,10)||'',preferredTime:a.preferredTime,notes:a.notes,timeZone:a.timeZone});}}>Edit</button><button className="text-button danger-text" disabled={busy} onClick={()=>{if(confirm('Delete this appointment request?'))void run(async()=>{await api('appointments/'+a.id,'DELETE');if(editAppointment===a.id)resetAppointment();await refreshAppointments();setNotice('Appointment request deleted.');});}}>Delete</button></div></article>)}</div>
          </div>
        </section>
-       <section className="workspace-section" id="account"><h2>Account settings</h2><form className="card account-form" onSubmit={e=>{e.preventDefault();void run(async()=>{setProfile(await api<Profile>('me','PATCH',{displayName:name}));setNotice('Profile saved.');});}}><label>Display name<input value={name} onChange={e=>setName(e.target.value)} maxLength={80} autoComplete="name"/></label><p>Email: {profile.email}</p><p className="muted small">{profile.emailVerified?'Email verified.':'Email not verified. If you have verified your email, sign out and back in to refresh your status.'}</p><button disabled={busy}>Save profile</button></form></section>
+       <section className="workspace-section" id="account"><h2>Account settings</h2><form className="card account-form" onSubmit={e=>{e.preventDefault();void run(async()=>{setProfile(await api<Profile>('me','PATCH',{displayName:name}));setNotice('Profile saved.');});}}><label>Display name<input value={name} onChange={e=>setName(e.target.value)} maxLength={80} autoComplete="name"/></label><p>{profile.phoneNumber?'Phone: '+profile.phoneNumber:'Email: '+profile.email}</p>{profile.phoneNumber&&<p className="muted small">Phone number verified.</p>}{profile.email&&<p className="muted small">{profile.emailVerified?'Email verified.':'Email not verified. If you have verified your email, sign out and back in to refresh your status.'}</p>}<button disabled={busy}>Save profile</button></form></section>
      </>}
  </main>;
 }
