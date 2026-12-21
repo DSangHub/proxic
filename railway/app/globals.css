@@ -27,7 +27,9 @@ dl{display:grid;grid-template-columns:120px 1fr;gap:10px}dd{margin:0}.entry{disp
 
 /* Proxic public introduction and shared navigation */
 .site-nav{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px max(24px,calc((100% - 1100px)/2));backdrop-filter:blur(18px);background:#07111ff2}
-.site-brand{font-size:1.2rem;font-weight:850;letter-spacing:.11em;color:#eef6ff;flex-shrink:0}
+.site-brand{display:inline-flex;align-items:center;gap:10px;font-size:1.2rem;font-weight:850;letter-spacing:.11em;color:#eef6ff;flex-shrink:0}
+.site-brand-mark{display:block;flex-shrink:0;width:46px;height:46px;object-fit:contain}
+@media(max-width:740px){.site-brand-mark{width:40px;height:40px}.site-brand{gap:8px}}
 .site-nav-links{display:flex;align-items:center;gap:clamp(16px,2.6vw,32px);flex-wrap:wrap;font-size:.94rem;color:#bbd1e2}
 .site-nav-links a{padding:7px 0;white-space:nowrap}
 .site-nav-links a:hover,.site-brand:hover{color:#63e6b5}
