@@ -5,6 +5,8 @@ import { propose } from '../../../lib/propose';
 import { prisma } from '../../../lib/db';
 import { authConfigured, requireUser, createSession, sessionHeader, requireSameOriginMutation } from '../../../lib/auth';
 import { profileInput, taskInput, appointmentInput, dateValue } from '../../../lib/workspace-input';
+import { aiConfigured, choreInput, interpretChore } from '../../../lib/ai-chore';
+import { calendarConfigured, beginCalendar, finishCalendar, disconnectCalendar, scheduleInput, availability, addCalendarEvent } from '../../../lib/calendar';
 import { HttpError } from '../../../lib/http';
 import { evaluateBill, approve, setApprovalState, safeApproval, audit } from '../../../lib/policy-service';
 
@@ -42,10 +44,10 @@ async function handler(req:Request,ctx:Context):Promise<Response> {
     const [group,id,action]=path;
     const method=req.method;
     if(path.length===1&&group==='health'&&method==='GET') {
-      try{await prisma.$queryRaw`SELECT 1`;await Promise.all([prisma.accountProfile.findFirst({select:{uid:true}}),prisma.personalTask.findFirst({select:{id:true}}),prisma.appointmentRequest.findFirst({select:{id:true}})]);return json({ok:true,service:'proxic-railway',database:'connected',authConfigured:authConfigured(),paymentExecution:false});}
+      try{await prisma.$queryRaw`SELECT 1`;await Promise.all([prisma.accountProfile.findFirst({select:{uid:true}}),prisma.personalTask.findFirst({select:{id:true}}),prisma.appointmentRequest.findFirst({select:{id:true}})]);return json({ok:true,service:'proxic-railway',database:'connected',authConfigured:authConfigured(),paymentExecution:false,aiConfigured:aiConfigured(),calendarConfigured:calendarConfigured()});}
       catch{return json({ok:false,service:'proxic-railway',database:'unavailable',paymentExecution:false},503);}
     }
-    if(path.length===1&&group==='public-config'&&method==='GET') return json({authConfigured:authConfigured(),firebaseWebApiKey:authConfigured()?process.env.FIREBASE_WEB_API_KEY??null:null});
+    if(path.length===1&&group==='public-config'&&method==='GET') return json({authConfigured:authConfigured(),firebaseWebApiKey:authConfigured()?process.env.FIREBASE_WEB_API_KEY??null:null,aiConfigured:aiConfigured(),calendarConfigured:calendarConfigured()});
     if(path.length===1&&group==='proxy'&&method==='POST') {
       const {message}=z.object({message:z.string().trim().min(1).max(2000)}).parse(await body(req));
       return json(propose(route(message),message),201);
@@ -54,8 +56,27 @@ async function handler(req:Request,ctx:Context):Promise<Response> {
       if(method==='POST')return Response.json({ok:true},{headers:{...headers,'set-cookie':sessionHeader(await createSession(req))}});
       if(method==='DELETE'){requireSameOriginMutation(req);return Response.json({ok:true},{headers:{...headers,'set-cookie':sessionHeader('',0)}});}
     }
-    if(!['payment-policies','bills','approvals','me','tasks','appointments'].includes(group)||path.length>3) throw new HttpError(404,'Route not found');
+    if(!['payment-policies','bills','approvals','me','tasks','appointments','ai','calendar'].includes(group)||path.length>3) throw new HttpError(404,'Route not found');
     const {uid,email,emailVerified}=await requireUser(req);
+    if(group==='ai'&&id==='interpret'&&!action&&method==='POST'){
+      return json(await interpretChore(uid,choreInput.parse(await body(req))));
+    }
+    if(group==='calendar'&&!action){
+      if(!id&&method==='GET'){
+        const connection=await prisma.calendarConnection.findUnique({where:{userId:uid},select:{createdAt:true}});
+        const events=await prisma.calendarEventLink.findMany({where:{userId:uid},orderBy:{createdAt:'desc'},take:500});
+        return json({configured:calendarConfigured(),connected:Boolean(connection),events});
+      }
+      if(id==='connect'&&method==='POST')return json({url:await beginCalendar(uid)});
+      if(id==='callback'&&method==='GET'){
+        const q=new URL(req.url).searchParams;
+        let result='error';try{if(q.get('code')&&q.get('state')){await finishCalendar(uid,q.get('state')!,q.get('code')!);result='connected';}}catch{ /* no OAuth credentials, state or details in the redirect */ }
+        return new Response(null,{status:303,headers:{...headers,location:'https://proxic.app/calendar?connection='+result,'referrer-policy':'no-referrer'}});
+      }
+      if(id==='disconnect'&&method==='POST'){await disconnectCalendar(uid);return json({ok:true});}
+      if(id==='availability'&&method==='POST')return json(await availability(uid,scheduleInput.parse(await body(req))));
+      if(id==='event'&&method==='POST')return json(await addCalendarEvent(uid,scheduleInput.parse(await body(req))),201);
+    }
     if(group==='me'&&path.length===1) {
       if(method==='GET'||method==='PATCH'){
         const update=method==='PATCH'?profileInput.parse(await body(req)):{};

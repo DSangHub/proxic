@@ -15,6 +15,8 @@ export default function Layout({children}:{children:React.ReactNode}) {
           <div className="site-nav-links">
             <Link href="/">Home</Link>
             <Link href="/dashboard">Dashboard</Link>
+            <Link href="/assistant">AI Assistant</Link>
+            <Link href="/calendar">Calendar</Link>
             <Link href="/proxies">Proxies</Link>
             <Link href="/approvals">Approvals</Link>
           </div>

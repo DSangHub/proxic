@@ -75,7 +75,7 @@ export default function Dashboard(){
          <a href="#appointments" className="summary-card"><span>Appointment requests</span><strong>{appointments.filter(a=>a.status==='requested').length}</strong><span className="summary-link">Manage appointments</span></a>
          <Link href="/approvals" className="summary-card"><span>Recorded bills</span><strong>{billCount}</strong><span className="summary-link">{approvalCount} pending payment approvals</span></Link>
        </section>
-       <div className="workspace-toolbar"><a className="home-cta" href="#tasks">Assign a daily task</a><a className="landing-secondary" href="#appointments">Request an appointment</a><Link href="/approvals" className="landing-secondary">Manage bills</Link></div>
+       <div className="workspace-toolbar"><Link className="home-cta" href="/assistant">Assign with AI</Link><a className="landing-secondary" href="#tasks">Add task manually</a><Link className="landing-secondary" href="/calendar">Google Calendar</Link><a className="landing-secondary" href="#appointments">Request an appointment</a><Link href="/approvals" className="landing-secondary">Manage bills</Link></div>
        <section className="workspace-section" id="tasks">
          <div className="section-heading"><div><h2>Daily tasks</h2><p className="muted">Save chores, errands and deadlines. Update their progress at any time.</p></div></div>
          <div className="workspace-columns">
