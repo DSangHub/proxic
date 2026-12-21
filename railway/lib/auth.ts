@@ -40,7 +40,7 @@ export async function requireUser(req: Request) {
   const auth = getAuth(firebaseApp());
   try {
     const decoded = token ? await auth.verifyIdToken(token,true) : await auth.verifySessionCookie(cookie!,true);
-    if(decoded.firebase?.sign_in_provider==='phone'&&!isUSPhoneClaim(decoded.phone_number))throw new HttpError(403,'Only U.S. phone sign-in is supported.');
+    if(decoded.firebase?.sign_in_provider==='phone'&&(!phoneAuthEnabled()||!isUSPhoneClaim(decoded.phone_number)))throw new HttpError(403,'Only U.S. phone sign-in is supported.');
     return {uid:decoded.uid,email:decoded.email??'',emailVerified:decoded.email_verified===true,phoneNumber:decoded.phone_number??''};
   } catch {
     throw new HttpError(401, 'Invalid or expired credentials');
