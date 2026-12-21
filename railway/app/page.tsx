@@ -1,2 +1,36 @@
 import Link from 'next/link';
-export default function Home(){return <main><p className="eyebrow">PROXY CHOICE</p><h1>Don't do it. Assign a Proxy.</h1><p>Delegate bills, appointments and life-admin tasks to specialized proxies, with approval gates for sensitive actions.</p><Link href="/dashboard" className="home-cta">Open MVP dashboard</Link><div className="grid result"><div className="card"><h2>Bill Proxy</h2><p>Organize bill-related requests and prepare proposals.</p></div><div className="card"><h2>Appointment Proxy</h2><p>Prepare scheduling requests for review.</p></div><div className="card"><h2>Task Proxy</h2><p>Capture reminders, deadlines and everyday tasks.</p></div></div><p className="muted">Proxic prepares proposals only. Payments and external actions are not executed.</p></main>}
+
+const services = [
+  { title: 'Pay Bills', description: 'Keep track of bills and prepare payment requests for your review and approval.' },
+  { title: 'Set Appointments', description: 'Delegate scheduling requests and prepare appointments for confirmation.' },
+  { title: 'Assign Daily Tasks', description: 'Organize reminders, errands, deadlines and everyday chores.' },
+];
+
+export default function Home() {
+  return (
+    <main className="landing">
+      <section className="landing-hero" aria-labelledby="landing-title">
+        <h1 id="landing-title">Do more with your time.</h1>
+        <p className="landing-subtitle">Assign daily chores to Proxic.</p>
+        <p className="landing-description">
+          Let Proxic help you organize bills, appointments and daily tasks, so you can focus on what matters most.
+        </p>
+        <div className="landing-actions">
+          <Link href="/proxies" className="home-cta">Assign a chore</Link>
+          <Link href="/dashboard" className="landing-secondary">View dashboard</Link>
+        </div>
+      </section>
+      <section className="landing-services" aria-label="Proxic functions">
+        {services.map(service => (
+          <article className="landing-card" key={service.title}>
+            <h2>{service.title}</h2>
+            <p>{service.description}</p>
+          </article>
+        ))}
+      </section>
+      <p className="landing-note">
+        <strong>You stay in control.</strong> Proxic currently prepares proposed actions for your approval. Payments and appointment bookings are not executed yet.
+      </p>
+    </main>
+  );
+}

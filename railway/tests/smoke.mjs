@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 const base=(process.argv[2]??'http://localhost:8080').replace(/\/$/,'');
 const fetchPath=(path,options)=>fetch(base+path,options);
-for(const [path,match] of [['/','Assign a Proxy'],['/dashboard','Your Proxies'],['/proxies','Assign a Proxy'],['/approvals','Approvals']]){
+for(const [path,match] of [['/','Do more with your time'],['/dashboard','Your Proxies'],['/proxies','Assign a Proxy'],['/approvals','Approvals']]){
  const r=await fetchPath(path);assert.equal(r.status,200,path);assert.match(await r.text(),new RegExp(match));console.log('PASS',path);
 }
 const health=await fetchPath('/api/health');const payload=await health.json();
