@@ -22,6 +22,7 @@ export default function Dashboard(){
  const [mode,setMode]=useState<'signin'|'signup'|'reset'>('signin');
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [showPassword,setShowPassword]=useState(false);
  const [name,setName]=useState('');
+ const [resending,setResending]=useState(false);const [verifyPassword,setVerifyPassword]=useState('');
  const [tasks,setTasks]=useState<Task[]>([]);const [appointments,setAppointments]=useState<Appointment[]>([]);
  const [billCount,setBillCount]=useState(0);const [approvalCount,setApprovalCount]=useState(0);
  const [task,setTask]=useState<TaskForm>(emptyTask);const [editTask,setEditTask]=useState<string|null>(null);
@@ -32,7 +33,7 @@ export default function Dashboard(){
    setProfile(p);setName(p.displayName);setTasks(t);setAppointments(a);setBillCount(b.length);setApprovalCount(pending.filter(x=>x.status==='PENDING').length);
  }
  useEffect(()=>{let active=true;async function init(){try{setConfig(await api<PublicConfig>('public-config'));await load();}catch(e){if(active&&!(e instanceof ApiError&&e.status===401))setError(message(e));}finally{if(active)setLoading(false);}}void init();return()=>{active=false;};},[]);
- function clear(){setProfile(null);setTasks([]);setAppointments([]);setName('');setPassword('');setEmail('');setBillCount(0);setApprovalCount(0);setTask(emptyTask);setAppointment(emptyAppointment());setEditTask(null);setEditAppointment(null);setMode('signin');}
+ function clear(){setProfile(null);setTasks([]);setAppointments([]);setName('');setPassword('');setEmail('');setBillCount(0);setApprovalCount(0);setTask(emptyTask);setAppointment(emptyAppointment());setEditTask(null);setEditAppointment(null);setMode('signin');setResending(false);setVerifyPassword('');}
  async function run(action:()=>Promise<void>){setBusy(true);setError('');setNotice('');try{await action();}catch(e){if(e instanceof ApiError&&e.status===401&&profile){clear();setError('Your session expired. Please sign in again.');}else setError(message(e));}finally{setBusy(false);}}
  async function authenticate(){
    const key=config?.firebaseWebApiKey;if(!key)throw new Error('Sign-in is not configured.');
@@ -45,9 +46,23 @@ export default function Dashboard(){
    if(!response.idToken)throw new Error('Unable to authenticate.');
    await api('session','POST',undefined,response.idToken);
    if(mode==='signup'){
-     try{await firebaseRequest(key,'sendOobCode',{requestType:'VERIFY_EMAIL',idToken:response.idToken});setNotice('Account created. Check your email for a verification link.');}catch{setNotice('Account created. Verification email could not be sent; try signing in again.');}
+     try{await firebaseRequest(key,'sendOobCode',{requestType:'VERIFY_EMAIL',idToken:response.idToken});setNotice('Account created. A verification email was requested. Check your inbox and spam folder.');}catch{setNotice('Account created. Verification email could not be sent. Use Resend verification email below.');}
    }
    await load();
+ }
+ async function resendVerification(){
+   const key=config?.firebaseWebApiKey;
+   if(!profile||!key)throw new Error('Sign in to your account first.');
+   const enteredPassword=verifyPassword;setVerifyPassword('');
+   const response=await firebaseRequest(key,'signInWithPassword',{email:profile.email,password:enteredPassword,returnSecureToken:true});
+   if(!response.idToken)throw new Error('Password confirmation failed.');
+   const fresh=await api<Profile>('me','GET',undefined,response.idToken);
+   if(fresh.uid!==profile.uid)throw new Error('Account mismatch. Sign in again.');
+   await api('session','POST',undefined,response.idToken);
+   setProfile(fresh);setResending(false);
+   if(fresh.emailVerified){setNotice('Your email address is already verified.');return;}
+   await firebaseRequest(key,'sendOobCode',{requestType:'VERIFY_EMAIL',idToken:response.idToken});
+   setNotice('A new verification email was requested. Check your inbox and spam folder. Delivery may take a few minutes.');
  }
  async function refreshTasks(){setTasks(await api<Task[]>('tasks'));}
  async function refreshAppointments(){setAppointments(await api<Appointment[]>('appointments'));}
@@ -70,6 +85,8 @@ export default function Dashboard(){
        </div>
      </section>:
      <>
+       {!profile.emailVerified&&<section className="card verification-card"><div className="record-title"><div><strong>Verify your email</strong><p className="muted small">Verification requested for {profile.email}. Check your inbox and spam folder.</p></div>{!resending&&<button className="secondary-button" disabled={busy} onClick={()=>{setResending(true);setError('');setNotice('');}}>Resend verification email</button>}</div>
+       {resending&&<form onSubmit={e=>{e.preventDefault();void run(resendVerification);}}><label>Confirm your Proxic password<input type="password" autoComplete="current-password" required maxLength={4096} value={verifyPassword} onChange={e=>setVerifyPassword(e.target.value)}/></label><p className="muted small">Confirm your password to request a new email or refresh your verified status.</p><div className="actions"><button disabled={busy}>Confirm and resend</button><button type="button" className="secondary-button" disabled={busy} onClick={()=>{setResending(false);setVerifyPassword('');}}>Cancel</button></div></form>}</section>}
        <section className="workspace-summary" aria-label="Account overview">
          <a href="#tasks" className="summary-card"><span>Open tasks</span><strong>{tasks.filter(t=>t.status!=='completed').length}</strong><span className="summary-link">Manage tasks</span></a>
          <a href="#appointments" className="summary-card"><span>Appointment requests</span><strong>{appointments.filter(a=>a.status==='requested').length}</strong><span className="summary-link">Manage appointments</span></a>

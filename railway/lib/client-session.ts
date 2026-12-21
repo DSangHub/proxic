@@ -13,7 +13,7 @@ export async function firebaseRequest(key:string,action:'signInWithPassword'|'si
   const result=await r.json();
   if(!r.ok){
     const code=String(result.error?.message??'').split(' : ')[0];
-    const messages:Record<string,string>={EMAIL_EXISTS:'An account may already exist. Try signing in or resetting your password.',WEAK_PASSWORD:'Choose a stronger password (at least 8 characters).',INVALID_LOGIN_CREDENTIALS:'Sign in failed. Check your email and password.',INVALID_PASSWORD:'Sign in failed. Check your email and password.',EMAIL_NOT_FOUND:'Sign in failed. Check your email and password.',TOO_MANY_ATTEMPTS_TRY_LATER:'Too many attempts. Try again later.'};
+    const messages:Record<string,string>={EMAIL_EXISTS:'An account may already exist. Try signing in or resetting your password.',WEAK_PASSWORD:'Choose a stronger password (at least 8 characters).',INVALID_LOGIN_CREDENTIALS:'Sign in failed. Check your email and password.',INVALID_PASSWORD:'Sign in failed. Check your email and password.',EMAIL_NOT_FOUND:'Sign in failed. Check your email and password.',TOO_MANY_ATTEMPTS_TRY_LATER:'Too many attempts. Try again later.',QUOTA_EXCEEDED:'Firebase email or account quota reached. Please try again later.',EMAIL_NOT_VERIFIED:'Your email address has not been verified.'};
     throw new Error(messages[code]??'Unable to complete account request. Please try again.');
   }
   return result;
