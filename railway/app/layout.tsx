@@ -1,5 +1,6 @@
 import './globals.css';
 import SiteNav from './site-nav';
+import {LanguageProvider} from './language-provider';
 
 export const metadata = {
   title: 'Proxic — Do more with your time',
@@ -10,8 +11,10 @@ export default function Layout({children}:{children:React.ReactNode}) {
   return (
     <html lang="en">
       <body>
-        <SiteNav />
-        {children}
+        <LanguageProvider>
+          <SiteNav />
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 'use client';
+import {useLanguage} from "./language-provider";
 
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
@@ -16,6 +17,7 @@ const links = [
 ] as const;
 
 export default function SiteNav(){
+ const {tr,language,setLanguage}=useLanguage();
   const [open,setOpen]=useState(false);
   const pathname=usePathname();
   const navRef=useRef<HTMLElement>(null);
@@ -33,7 +35,7 @@ export default function SiteNav(){
     function onPointer(e:PointerEvent){
       if(e.target instanceof Node && !navRef.current?.contains(e.target))setOpen(false);
     }
-    const desktop=window.matchMedia('(min-width: 801px)');
+    const desktop=window.matchMedia('(min-width: 901px)');
     function onResize(e:MediaQueryListEvent){if(e.matches)setOpen(false);}
     document.addEventListener('keydown',onKey);
     document.addEventListener('pointerdown',onPointer);
@@ -45,16 +47,20 @@ export default function SiteNav(){
     };
   },[open]);
 
-  return <nav ref={navRef} className="site-nav" aria-label="Main navigation">
-    <Link href="/" className="site-brand" aria-label="Proxic home" onClick={()=>setOpen(false)}>
+  return <nav ref={navRef} className="site-nav" aria-label={tr("Main navigation")}>
+    <Link href="/" className="site-brand" aria-label={tr("Proxic home")} onClick={()=>setOpen(false)}>
       <Image className="site-brand-mark" src={proxicMark} width={46} height={46} alt="" priority unoptimized />
       <span>PROXIC</span>
     </Link>
-    <button ref={toggleRef} type="button" className="site-menu-toggle" aria-label={open?'Close navigation menu':'Open navigation menu'} aria-expanded={open} aria-controls="site-navigation-links" onClick={()=>setOpen(value=>!value)}>
+    <button type="button" className="site-language-toggle" aria-label={language==='en'?'Switch to Spanish / Cambiar a español':'Cambiar a inglés / Switch to English'} title={language==='en'?'Español':'English'} onClick={()=>setLanguage(language==='en'?'es':'en')}>
+      <span className="language-full" lang={language==='en'?'es':'en'}>{language==='en'?'Español':'English'}</span>
+      <span className="language-short" aria-hidden="true">{language==='en'?'ES':'EN'}</span>
+    </button>
+    <button ref={toggleRef} type="button" className="site-menu-toggle" aria-label={open?tr("Close navigation menu"):tr("Open navigation menu")} aria-expanded={open} aria-controls="site-navigation-links" onClick={()=>setOpen(value=>!value)}>
       <span className="site-menu-icon" aria-hidden="true"><span/><span/><span/></span>
     </button>
     <div id="site-navigation-links" className="site-nav-links" data-open={open}>
-      {links.map(({href,label})=><Link key={href} href={href} aria-current={pathname===href?'page':undefined} onClick={()=>setOpen(false)}>{label}</Link>)}
+      {links.map(({href,label})=><Link key={href} href={href} aria-current={pathname===href?'page':undefined} onClick={()=>setOpen(false)}>{tr(label)}</Link>)}
     </div>
   </nav>;
 }

@@ -1,3 +1,5 @@
+'use client';
+import {useLanguage} from "./language-provider";
 import Link from 'next/link';
 
 const services = [
@@ -7,30 +9,28 @@ const services = [
 ];
 
 export default function Home() {
+ const {tr}=useLanguage();
   return (
     <main className="landing">
       <section className="landing-hero" aria-labelledby="landing-title">
-        <h1 id="landing-title">Do more with your time.</h1>
-        <p className="landing-subtitle">Assign daily chores to Proxic.</p>
-        <p className="landing-description">
-          Let Proxic help you organize bills, appointments and daily tasks, so you can focus on what matters most.
-        </p>
+        <h1 id="landing-title">{tr("Do more with your time.")}</h1>
+        <p className="landing-subtitle">{tr("Assign daily chores to Proxic.")}</p>
+        <p className="landing-description">{tr("Let Proxic help you organize bills, appointments and daily tasks, so you can focus on what matters most. ")}</p>
         <div className="landing-actions">
-          <Link href="/assistant" className="home-cta">Assign a chore</Link>
-          <Link href="/proxies" className="landing-secondary">Try proxy preview</Link>
+          <Link href="/assistant" className="home-cta">{tr("Assign a chore")}</Link>
+          <Link href="/proxies" className="landing-secondary">{tr("Try proxy preview")}</Link>
         </div>
       </section>
-      <section className="landing-services" aria-label="Proxic functions">
+      <section className="landing-services" aria-label={tr("Proxic functions")}>
         {services.map(service => (
           <article className="landing-card" key={service.title}>
-            <h2>{service.title}</h2>
-            <p>{service.description}</p>
+            <h2>{tr(service.title)}</h2>
+            <p>{tr(service.description)}</p>
           </article>
         ))}
       </section>
       <p className="landing-note">
-        <strong>You stay in control.</strong> Proxic currently prepares proposed actions for your approval. Payments and appointment bookings are not executed yet.
-      </p>
+        <strong>{tr("You stay in control.")}</strong>{tr(" Proxic currently prepares proposed actions for your approval. Payments and appointment bookings are not executed yet. ")}</p>
     </main>
   );
 }
