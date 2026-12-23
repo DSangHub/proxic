@@ -1,5 +1,7 @@
 'use client';
 import {useLanguage} from "../language-provider";
+import VoiceCommand from '../voice-command';
+import {appendVoiceText} from '../../lib/voice';
 import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {api,ApiError} from '../../lib/client-session';
@@ -8,6 +10,7 @@ const localDate=()=>{const d=new Date();return [d.getFullYear(),String(d.getMont
 export default function Assistant(){
  const {tr}=useLanguage();
  const [ready,setReady]=useState<boolean|null>(null),[signedIn,setSignedIn]=useState(false);
+ const [voiceActive,setVoiceActive]=useState(false);
  const [message,setMessage]=useState(''),[draft,setDraft]=useState<Draft|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
  useEffect(()=>{void Promise.all([api<{aiConfigured:boolean}>('public-config'),api('me')]).then(([config])=>{setReady(config.aiConfigured);setSignedIn(true);}).catch(e=>{setReady(false);if(!(e instanceof ApiError&&e.status===401))setError(e.message);});},[]);
@@ -21,7 +24,7 @@ export default function Assistant(){
  return <main className="workspace"><div className="workspace-heading"><div><h1>{tr("Assign a chore")}</h1><p className="muted">{tr("Tell Proxic what you need to do. Review the AI draft before saving it.")}</p></div><Link href="/dashboard" className="landing-secondary">{tr("Your dashboard")}</Link></div>
  {error&&<p role="alert" className="error status-banner">{tr(error)}</p>}{notice&&<p role="status" className="status-banner">{tr(notice)} <Link href="/dashboard" className="summary-link">{tr("View dashboard")}</Link></p>}
  {ready===null?<section className="card">{tr("Checking your account…")}</section>:!signedIn?<section className="card"><p>{tr("Sign in to use Proxic's AI assistant.")}</p><Link href="/dashboard" className="home-cta">{tr("Sign in")}</Link></section>:!ready?<section className="card"><p>{tr("OpenAI is not configured yet. You can still add tasks manually.")}</p><Link href="/dashboard" className="home-cta">{tr("Your dashboard")}</Link></section>:<>
- <form className="card" onSubmit={e=>{e.preventDefault();void run(async()=>{setDraft(null);setDraft(await api<Draft>('ai/interpret','POST',{message,localDate:localDate(),timeZone:zone}));});}}><label>{tr("What should Proxic help with?")}<textarea required rows={4} minLength={3} maxLength={1600} value={message} onChange={e=>setMessage(e.target.value)} placeholder={tr("Remind me to renew my vehicle registration next Friday")}/></label><p className="muted small">{tr("Your instruction is sent to OpenAI to create a draft. Avoid passwords, card numbers, account numbers or sensitive personal details. Limit: 20 drafts per account per day, subject to the app's shared daily limit.")}</p><button disabled={busy||!message.trim()}>{busy?tr("Preparing draft…"):tr("Prepare draft")}</button></form>
+ <form className="card" onSubmit={e=>{e.preventDefault();if(voiceActive||busy)return;void run(async()=>{setDraft(null);setDraft(await api<Draft>('ai/interpret','POST',{message,localDate:localDate(),timeZone:zone}));});}}><label>{tr("What should Proxic help with?")}<textarea required rows={4} minLength={3} maxLength={1600} readOnly={voiceActive} value={message} onChange={e=>setMessage(e.target.value)} placeholder={tr("Remind me to renew my vehicle registration next Friday")}/></label><VoiceCommand onTranscript={text=>setMessage(value=>appendVoiceText(value,text,1600))} onActiveChange={setVoiceActive} disabled={busy||message.length>=1600}/><p className="muted small">{tr("Your instruction is sent to OpenAI to create a draft. Avoid passwords, card numbers, account numbers or sensitive personal details. Limit: 20 drafts per account per day, subject to the app's shared daily limit.")}</p><button disabled={busy||voiceActive||!message.trim()}>{busy?tr("Preparing draft…"):tr("Prepare draft")}</button></form>
  {draft&&<section className="card result"><h2>{tr("Review your draft")}</h2>{draft.kind==='clarify'?<p>{draft.notes||tr("Please clarify your instruction.")}</p>:draft.kind==='bill'?<><h3>{draft.title}</h3><p>{draft.notes}</p><p className="muted">{tr("Record payment details manually and review your approval policy. No payment will be made.")}</p><Link href="/approvals" className="home-cta">{tr("Manage bill")}</Link></>:<form onSubmit={e=>{e.preventDefault();void run(save);}}>
  <label>{tr("Type")}<input readOnly value={draft.kind==='task'?tr("Daily task"):tr("Appointment request")}/></label>
  <label>{tr("Title")}<input required maxLength={160} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>

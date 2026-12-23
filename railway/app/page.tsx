@@ -17,7 +17,7 @@ export default function Home() {
         <p className="landing-subtitle">{tr("Assign daily chores to Proxic.")}</p>
         <p className="landing-description">{tr("Let Proxic help you organize bills, appointments and daily tasks, so you can focus on what matters most. ")}</p>
         <div className="landing-actions">
-          <Link href="/assistant" className="home-cta">{tr("Assign a chore")}</Link>
+          <Link href="/assistant" className="home-cta">{tr("Type or speak a chore")}</Link>
           <Link href="/proxies" className="landing-secondary">{tr("Try proxy preview")}</Link>
         </div>
       </section>

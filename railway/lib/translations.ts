@@ -362,6 +362,23 @@ export const spanish: Record<string,string> = {
   "OpenAI account limit reached. Try again later.": "Se alcanzó el límite de la cuenta de OpenAI. Inténtalo más tarde.",
   "OpenAI credentials or project permissions need attention.": "Se deben revisar las credenciales o permisos del proyecto de OpenAI.",
   "OpenAI is not configured yet.": "OpenAI aún no está configurado.",
+  "Type or speak a chore": "Escribe o dicta una tarea",
+  "Speak your chore": "Dicta tu tarea",
+  "Stop listening": "Dejar de escuchar",
+  "Cancel recording": "Cancelar grabación",
+  "Waiting for microphone…": "Esperando el micrófono…",
+  "Listening… Speak naturally.": "Escuchando… Habla con naturalidad.",
+  "Finishing your voice command…": "Finalizando tu comando de voz…",
+  "Voice command added. Review or edit the text before submitting.": "Comando de voz añadido. Revisa o edita el texto antes de enviarlo.",
+  "Voice input stopped. Your existing text is unchanged.": "Entrada de voz detenida. Tu texto anterior no ha cambiado.",
+  "Voice input is unavailable in this browser. Type your command or use your keyboard's dictation feature.": "La entrada de voz no está disponible en este navegador. Escribe tu comando o usa el dictado de tu teclado.",
+  "Your browser's speech service may process audio online. Proxic receives the text, not an audio recording. Avoid sensitive details.": "El servicio de voz de tu navegador puede procesar el audio en línea. Proxic recibe el texto, no la grabación de audio. Evita los datos sensibles.",
+  "Microphone access was denied. Allow microphone access in your browser or type your command.": "Se denegó el acceso al micrófono. Permite el acceso en tu navegador o escribe tu comando.",
+  "No microphone was found. Check your microphone or type your command.": "No se encontró un micrófono. Comprueba tu micrófono o escribe tu comando.",
+  "No speech was recognized. Try again or type your command.": "No se reconoció ninguna voz. Inténtalo de nuevo o escribe tu comando.",
+  "Speech recognition is unavailable. Check your connection or type your command.": "El reconocimiento de voz no está disponible. Comprueba tu conexión o escribe tu comando.",
+  "Voice input is unavailable in this language. Type your command instead.": "La entrada de voz no está disponible en este idioma. Escribe tu comando.",
+  "Voice input could not finish. Try again or type your command.": "No se pudo completar la entrada de voz. Inténtalo de nuevo o escribe tu comando.",
   "Switch to English": "Cambiar a inglés"
 };
 
